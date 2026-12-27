@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة التحليل النفسي والسلوكي — A0M PsychSec</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #050811;
+      background-image:
+        radial-gradient(circle at 14% 12%, rgba(34, 211, 238, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 86% 18%, rgba(16, 185, 129, 0.11) 0%, transparent 38%),
+        radial-gradient(circle at 50% 96%, rgba(244, 63, 94, 0.08) 0%, transparent 45%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(13, 20, 36, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, 0.48);
+    }
+    .glass-card {
+      background: rgba(17, 26, 46, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(34, 211, 238, 0.36);
+      transform: translateY(-1px);
+    }
+    .nav-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.25), rgba(16, 185, 129, 0.2));
+      border-color: rgba(34, 211, 238, 0.75) !important;
+      color: #cffafe !important;
+    }
+    .mode-active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: rgba(34, 211, 238, 0.8) !important;
+      color: #cffafe !important;
+    }
+    .pulse-dot {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      50% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050811; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
+      .glass, .glass-card { background: #fff !important; color: #000 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Top Telemetry & Mode Bar -->
+  <div class="w-full bg-slate-950/85 border-b border-slate-800/90 px-3 sm:px-6 py-2 text-xs no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot inline-block"></span>
+        <span class="font-bold text-emerald-300">قياس سلوكي نشط</span>
+        <span id="api-mode-badge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono" dir="ltr">Mode: Local</span>
+        <span id="selftest-badge" class="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono" dir="ltr">Self-Test: OK</span>
+      </div>
+      <div class="flex items-center gap-3 text-slate-300">
+        <span>تنبيهات التلاعب: <strong id="top-flags" class="text-amber-400 font-mono" dir="ltr">0</strong></span>
+        <span class="text-slate-600">|</span>
+        <span id="live-clock" class="font-mono text-cyan-300" dir="ltr">--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Shell -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- Header & Navigation -->
+    <header class="glass rounded-2xl p-4 sm:p-5 mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500/25 to-emerald-500/25 border border-cyan-400/35 flex items-center justify-center shrink-0">
+          <svg class="w-7 h-7 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.97-3.05 9.19-7 10.5C8.05 20.19 5 15.97 5 11V6l7-3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 11.5a2.5 2.5 0 015 0c0 1.5-1.5 2-2.5 3.5m0 2h.01" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold text-white">
+            منظومة التحليل النفسي والسلوكي <span class="text-cyan-400 font-mono text-xs sm:text-sm" dir="ltr">— A0M PsychSec</span>
+          </h1>
+          <p class="text-xs text-slate-400">سيناريوهات سلوكية + اختبارات اتساق عكسية + لوحة مقارنة + مركز الخصوصية</p>
+        </div>
+      </div>
+
+      <nav class="grid grid-cols-3 gap-2">
+        <button type="button" data-action="switch-tab" data-tab="game" data-tab-btn="game"
+          class="nav-active px-3 py-2.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-bold text-slate-200 transition">
+          🎮 الجلسة
+        </button>
+        <button type="button" data-action="switch-tab" data-tab="dashboard" data-tab-btn="dashboard"
+          class="px-3 py-2.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition">
+          📊 التحليل
+        </button>
+        <button type="button" data-action="switch-tab" data-tab="security" data-tab-btn="security"
+          class="px-3 py-2.5 rounded-xl border border-slate-700 text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition">
+          🛡️ الخصوصية
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==================== 1. GAME ==================== -->
+    <section id="panel-game" class="space-y-6">
+      <div id="game-intro" class="glass rounded-2xl p-6 sm:p-9 max-w-4xl mx-auto">
+        <div class="text-center mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-bold mb-3 whitespace-nowrap">
+            <span>4 محاور سلوكية + فحص اتساق</span>
+            <span dir="ltr" class="font-mono text-cyan-200">(&lt; 0.4s)</span>
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mb-2">ابدأ جلسة التحليل السلوكي</h2>
+          <p class="text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            قراءة سلوكية غير حكمية لمدى الحزم والعدوانية، الذكاء التكتيكي، دوافع اختيار اللعبة، التفاعل مع البشر، وأنماط الاهتمام والارتباط تحت الضغط مع تقدير هامش عدم اليقين.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto mb-6">
+          <div class="glass-card rounded-xl p-4">
+            <label for="player-alias" class="block text-xs font-bold text-slate-300 mb-2">الاسم الرمزي (اختياري)</label>
+            <input id="player-alias" type="text" maxlength="32" placeholder="مثال: Falcon_EG أو سارة"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700 focus:border-cyan-400 focus:outline-none text-sm text-white" />
+            <p class="text-[11px] text-slate-400 mt-2">يُنقّى تلقائياً في الخلفية لحفظ الجلسة بأمان.</p>
+          </div>
+
+          <div class="glass-card rounded-xl p-4">
+            <span class="block text-xs font-bold text-slate-300 mb-2">اختر وضع السيناريوهات</span>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-action="select-mode" data-mode="full" data-mode-btn="full"
+                class="mode-active p-2.5 rounded-xl border border-slate-700 text-right transition">
+                <div class="text-xs sm:text-sm font-bold text-white">الوضع الكامل</div>
+                <div class="text-[11px] text-cyan-300">24 سيناريو + تحقق</div>
+              </button>
+              <button type="button" data-action="select-mode" data-mode="quick" data-mode-btn="quick"
+                class="p-2.5 rounded-xl border border-slate-700 bg-slate-900/60 text-right transition">
+                <div class="text-xs sm:text-sm font-bold text-white">الوضع السريع</div>
+                <div class="text-[11px] text-slate-400">12 سيناريو + تحقق</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button type="button" data-action="start-game"
+            class="px-8 py-3.5 rounded-xl bg-gradient-to-l from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-cyan-500/20 transition">
+            بدء الجلسة الآن
+          </button>
+        </div>
+      </div>
+
+      <div id="game-play" class="hidden glass rounded-2xl p-5 sm:p-8 max-w-4xl mx-auto">
+        <div id="axis-bar" class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5 text-xs font-bold text-center"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="q-index-label" class="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-bold">سؤال 1 / 24</span>
+            <span id="q-axis-label" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold">المحور</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="q-changes-badge" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-mono" dir="ltr">Changes: 0</span>
+            <span id="q-timer" class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-xs font-bold" dir="ltr">30s</span>
+          </div>
+        </div>
+
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-5">
+          <div id="q-progress" class="h-full bg-gradient-to-l from-cyan-400 via-emerald-400 to-pink-400 transition-all duration-300" style="width: 4%;"></div>
+        </div>
+
+        <h3 id="q-text" class="text-lg sm:text-xl font-extrabold text-white leading-relaxed mb-5"></h3>
+        <div id="q-options" class="grid grid-cols-1 gap-3 mb-6"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-800">
+          <div class="flex gap-2">
+            <button type="button" data-action="prev-q" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-white transition">
+              السابق
+            </button>
+            <button type="button" data-action="next-q" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-white transition">
+              التالي
+            </button>
+          </div>
+          <button type="button" data-action="finish-game" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold transition">
+            إنهاء وعرض التحليل
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. DASHBOARD ==================== -->
+    <section id="panel-dashboard" class="hidden space-y-6">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">الحزم والعدوانية</div>
+          <div id="kpi-aggro" class="text-2xl font-extrabold text-red-400 mt-1">0%</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">الذكاء التكتيكي</div>
+          <div id="kpi-iq" class="text-2xl font-extrabold text-cyan-400 mt-1">0%</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">دوافع الاختيار</div>
+          <div id="kpi-motive" class="text-2xl font-extrabold text-purple-400 mt-1">0%</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">التفاعل البشري</div>
+          <div id="kpi-social" class="text-2xl font-extrabold text-emerald-400 mt-1">0%</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">الاهتمام والارتباط</div>
+          <div id="kpi-love" class="text-2xl font-extrabold text-pink-400 mt-1">0%</div>
+        </div>
+        <div class="glass rounded-2xl p-4">
+          <div class="text-xs text-slate-400">مؤشر الاتساق</div>
+          <div id="kpi-consistency" class="text-2xl font-extrabold text-amber-300 mt-1">0%</div>
+          <div id="kpi-margin" class="text-[11px] text-slate-400 font-mono mt-0.5" dir="ltr">±0%</div>
+        </div>
+      </div>
+
+      <!-- Comparison Banner -->
+      <div id="compare-bar" class="hidden glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-cyan-500/35">
+        <div class="text-xs sm:text-sm text-cyan-100" id="compare-summary"></div>
+        <button type="button" data-action="clear-compare" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+          إلغاء المقارنة
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-white text-sm sm:text-base">المخطط الراداري (Radar Chart)</h3>
+            <span id="dash-session-title" class="text-xs text-cyan-300 font-semibold">لا توجد جلسة</span>
+          </div>
+          <div class="w-full aspect-square max-h-[340px] mx-auto bg-slate-950/75 rounded-xl border border-slate-800 p-2">
+            <svg id="radar-svg" viewBox="0 0 380 380" class="w-full h-full">
+              <g id="radar-grid"></g>
+              <polygon id="radar-compare-poly" points="" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="5 4" />
+              <polygon id="radar-poly" points="" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="2.5" />
+              <g id="radar-dots"></g>
+              <g id="radar-labels"></g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-white text-sm sm:text-base">مصفوفة التشتت (حجم النقطة = الاتساق)</h3>
+            <span class="text-xs text-slate-400">Scatter Matrix</span>
+          </div>
+          <div class="w-full aspect-square max-h-[340px] mx-auto bg-slate-950/75 rounded-xl border border-slate-800 p-2">
+            <svg id="matrix-svg" viewBox="0 0 400 400" class="w-full h-full">
+              <rect x="40" y="20" width="170" height="170" fill="rgba(6,182,212,0.07)" />
+              <rect x="210" y="20" width="170" height="170" fill="rgba(239,68,68,0.07)" />
+              <rect x="40" y="190" width="170" height="170" fill="rgba(16,185,129,0.06)" />
+              <rect x="210" y="190" width="170" height="170" fill="rgba(245,158,11,0.07)" />
+              <line x1="210" y1="20" x2="210" y2="360" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4" />
+              <line x1="40" y1="190" x2="380" y2="190" stroke="rgba(148,163,184,0.35)" stroke-dasharray="4 4" />
+              <rect x="40" y="20" width="340" height="340" fill="none" stroke="rgba(148,163,184,0.25)" />
+              <text x="125" y="42" fill="#67e8f9" font-size="11" font-weight="bold" text-anchor="middle">تحليلي هادئ</text>
+              <text x="295" y="42" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle">حازم استراتيجي</text>
+              <text x="125" y="348" fill="#6ee7b7" font-size="11" font-weight="bold" text-anchor="middle">توافقي مرن</text>
+              <text x="295" y="348" fill="#fcd34d" font-size="11" font-weight="bold" text-anchor="middle">مرتفع الاندفاع</text>
+              <g id="matrix-points"></g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base sm:text-lg font-extrabold text-white">قراءة سلوكية غير حكمية</h3>
+          <span id="dash-archetype" class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 text-xs font-bold">بانتظار أول جلسة</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm leading-relaxed">
+          <div class="glass-card rounded-xl p-4">
+            <h4 class="text-purple-400 font-bold mb-1.5">لماذا اختار الجلسة؟</h4>
+            <p id="nar-why" class="text-slate-300">أكمل الجلسة لعرض تحليل الدوافع.</p>
+          </div>
+          <div class="glass-card rounded-xl p-4">
+            <h4 class="text-emerald-400 font-bold mb-1.5">كيف يتفاعل مع البشر؟</h4>
+            <p id="nar-social" class="text-slate-300">أكمل الجلسة لعرض نمط التفاعل الاجتماعي.</p>
+          </div>
+          <div class="glass-card rounded-xl p-4">
+            <h4 class="text-pink-400 font-bold mb-1.5">الاهتمام والارتباط تحت الضغط</h4>
+            <p id="nar-love" class="text-slate-300">أكمل الجلسة لعرض مؤشرات الارتباط والاحتواء.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="text-base sm:text-lg font-bold text-white">أرشيف الجلسات (<span id="history-count">0</span>)</h3>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button type="button" data-action="export-json" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition">تصدير JSON</button>
+            <button type="button" data-action="print-report" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">طباعة</button>
+            <button type="button" data-action="clear-history" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-bold transition">مسح الأرشيف</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2.5 px-2">الاسم</th>
+                <th class="py-2.5 px-2">الوضع</th>
+                <th class="py-2.5 px-2">الحزم</th>
+                <th class="py-2.5 px-2">الذكاء</th>
+                <th class="py-2.5 px-2">الارتباط</th>
+                <th class="py-2.5 px-2">الاتساق</th>
+                <th class="py-2.5 px-2">التاريخ</th>
+                <th class="py-2.5 px-2 no-print">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. PRIVACY & SECURITY ==================== -->
+    <section id="panel-security" class="hidden space-y-6">
+      <div class="glass rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-white">مركز الخصوصية والقياس السلوكي</h3>
+            <p class="text-xs sm:text-sm text-slate-400">شفافية كاملة حول حدود المتصفح، قياس التردد، وتنقية المدخلات.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-action="sim-attack" data-attack="UI-XSS-Sim" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold">محاكاة واجهة (XSS)</button>
+            <button type="button" data-action="sim-attack" data-attack="UI-SQLi-Sim" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold">محاكاة واجهة (SQLi)</button>
+            <button type="button" data-action="sim-attack" data-attack="UI-RapidClick-Sim" class="px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-bold">محاكاة نقر سريع</button>
+          </div>
+        </div>
+
+        <div class="rounded-xl p-4 mb-6 bg-cyan-950/35 border border-cyan-500/30 text-xs sm:text-sm text-cyan-100 leading-relaxed">
+          <strong>ملاحظة معمارية:</strong> هذه الصفحة تطبّق تنقية المدخلات في المتصفح وقياس التردد السلوكي فقط. في النشر الفعلي، تقع قواعد <strong>Cloudflare Edge</strong>، وجدار <strong>Sophos XGS WAF</strong>، وتشفير التقارير الحساسة <strong>AES-256-GCM</strong>، والتحقق من الصلاحيات على طبقة الخادم وقاعدة البيانات.
+        </div>
+
+        <div class="glass-card rounded-xl p-4 mb-6">
+          <label for="san-tester-input" class="block text-xs font-bold text-cyan-300 mb-2">اختبار تنقية النصوص محلياً</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="san-tester-input" type="text" placeholder="أدخل نصاً لاختبار التنقية..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+            <button type="button" data-action="test-sanitize" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm">
+              تنقية
+            </button>
+          </div>
+          <div id="san-tester-output" class="mt-2.5 text-xs font-mono text-emerald-300 break-all" dir="ltr">Sanitized output will appear here...</div>
+        </div>
+
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-sm font-bold text-white">سجل القياس السلوكي والمحاكاة</h4>
+          <button type="button" data-action="clear-logs" class="text-xs text-slate-400 hover:text-white">مسح السجل</button>
+        </div>
+        <div class="overflow-x-auto bg-slate-950/85 border border-slate-800 rounded-xl">
+          <table class="w-full text-left text-xs font-mono" dir="ltr">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-3">Time</th>
+                <th class="py-2 px-3">Source</th>
+                <th class="py-2 px-3">Level</th>
+                <th class="py-2 px-3">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="fw-log-tbody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const API_BASE = '/api';
+      const STORAGE_KEY = 'a0m_psychsec_sessions_v3';
+      const ATTACK_REGEX = /(<script|javascript:|onerror=|onload=|union\s+select|drop\s+table|'--|\bOR\b\s+1=1)/i;
+
+      const AXES = [
+        { id: 0, name: 'الحزم والذكاء' },
+        { id: 1, name: 'الدوافع' },
+        { id: 2, name: 'التفاعل البشري' },
+        { id: 3, name: 'الارتباط' },
+        { id: 4, name: 'فحص الاتساق' }
+      ];
+
+      const QUESTION_BANK = [
+        // 0: Aggression & Tactical Intellect (6)
+        { axis: 0, text: 'عند تعرضك لاستفزاز علني أمام مجموعة، ما رد فعلك الأول؟', options: [
+          { t: 'مواجهة حادة فورية لإسكات الطرف الآخر', iq: 45, ag: 95 },
+          { t: 'رد محسوب يضع حداً واضحاً دون تصعيد أعمى', iq: 88, ag: 52 },
+          { t: 'جمع الأدلة وتعديل الموقف بهدوء', iq: 95, ag: 30 },
+          { t: 'تجاهل تام وتغيير المسار', iq: 60, ag: 18 }
+        ]},
+        { axis: 0, text: 'في تفاوض حاد، حاول الطرف الآخر تقليل عرضك. ما قرارك؟', options: [
+          { t: 'أطرح بديلاً يوازن الموقف دون انفعال', iq: 96, ag: 42 },
+          { t: 'أرد بقسوة مماثلة وأغلق الباب', iq: 25, ag: 94 },
+          { t: 'أتمسك بشروطي بنبرة حازمة ومنطقية', iq: 82, ag: 62 },
+          { t: 'أقبل بعرضه الأقل لإنهاء النقاش', iq: 35, ag: 15 }
+        ]},
+        { axis: 0, text: 'تعطّل نظام مهم قبل عرض حاسم بـ 5 دقائق. ماذا تفعل؟', options: [
+          { t: 'أفعّل خطة بديلة فوراً وأوزّع الأدوار بدقة', iq: 97, ag: 32 },
+          { t: 'أحمّل الفريق المسؤولية بصوت مرتفع', iq: 20, ag: 92 },
+          { t: 'أستلم القيادة وأصلح العطل بنفسي بسرعة', iq: 84, ag: 60 },
+          { t: 'أنتظر التعليمات وأعتذر عن التأخير', iq: 40, ag: 22 }
+        ]},
+        { axis: 0, text: 'وصلتك معلومة حساسة عن خصمك. كيف تتصرف؟', options: [
+          { t: 'أحتفظ بها كأداة ردع مضبوطة لا للتشهير', iq: 92, ag: 60 },
+          { t: 'أنشرها فوراً لإسقاطه', iq: 30, ag: 96 },
+          { t: 'أتجاهلها؛ لا أعتمد على أوراق الضغط', iq: 76, ag: 15 },
+          { t: 'أناقشها معه على انفراد لتنبيهه', iq: 85, ag: 45 }
+        ]},
+        { axis: 0, text: 'أثناء لعبة استراتيجية، خصمك متفوق في البداية. ما خطتك؟', options: [
+          { t: 'أغيّر إيقاع اللعب وأختبر ردود فعله', iq: 96, ag: 50 },
+          { t: 'أهاجم بلا توقف لكسر خطته', iq: 45, ag: 90 },
+          { t: 'أراقب تحركاته حتى نهاية الجولة لأفهم نمطه', iq: 90, ag: 32 },
+          { t: 'أنسحب لتفادي الخسارة', iq: 28, ag: 20 }
+        ]},
+        { axis: 0, text: 'ما تعريفك الأقرب للسيطرة في المواقف الصعبة؟', options: [
+          { t: 'امتلاك المعلومة وتوقيت القرار', iq: 98, ag: 44 },
+          { t: 'فرض الهيبة وإخضاع الآخرين', iq: 42, ag: 95 },
+          { t: 'إدارة الموارد وتقليل الخسائر', iq: 88, ag: 28 },
+          { t: 'الابتعاد عن مصدر الضغط', iq: 36, ag: 16 }
+        ]},
+
+        // 1: Motives (6)
+        { axis: 1, text: 'ما الذي يجذبك أكثر في خوض جلسة تحليل سلوكي؟', options: [
+          { t: 'فهم أنماط تفكيري ومواطن التحيز فيها', v: 96 },
+          { t: 'مقارنة قراراتي تحت الضغط مع غيري', v: 82 },
+          { t: 'قراءة أسلوب تفاعلي مع المقربين', v: 90 },
+          { t: 'تجربة سريعة للترفيه', v: 45 }
+        ]},
+        { axis: 1, text: 'لو أظهرت النتيجة هامش عدم يقين مرتفعاً، كيف تقرأها؟', options: [
+          { t: 'إشارة طبيعية لتباين مواقفي أو سرعة إجابتي', v: 96 },
+          { t: 'دافع لإعادة الجلسة بتركيز أعلى', v: 86 },
+          { t: 'مؤشر على عدم دقة المقياس', v: 50 },
+          { t: 'لا أهتم بالهامش', v: 30 }
+        ]},
+        { axis: 1, text: 'أي تجربة تفضّل في الألعاب الذهنية؟', options: [
+          { t: 'سيناريوهات تكشف تناقضاتي الفعلية', v: 98 },
+          { t: 'توازن بين التحدي والوضوح', v: 82 },
+          { t: 'اختيارات سهلة ومباشرة', v: 52 },
+          { t: 'أي شيء بدون تفكير', v: 30 }
+        ]},
+        { axis: 1, text: 'ما الذي يدفعك لإكمال الجلسة حتى النهاية؟', options: [
+          { t: 'الحصول على قراءة متماسكة ومقارنة سابقة', v: 94 },
+          { t: 'مناقشة النتائج مع شخص يهمني', v: 90 },
+          { t: 'تحقيق أعلى اتساق ممكن', v: 84 },
+          { t: 'الفضول اللحظي', v: 48 }
+        ]},
+        { axis: 1, text: 'كيف تتعامل مع الأسئلة التي تبدو مكررة بصياغة مختلفة؟', options: [
+          { t: 'أجيب بصدق بحسب الموقف وأتوقع فحص الاتساق', v: 95 },
+          { t: 'أحاول الحفاظ على نفس النبرة', v: 80 },
+          { t: 'أشعر بالملل وأسرع', v: 44 },
+          { t: 'أغيّر إجابتي عمداً', v: 25 }
+        ]},
+        { axis: 1, text: 'نظرتك للتحليل الرقمي للسلوك الإنساني:', options: [
+          { t: 'أداة استرشادية لا بديلاً عن الحكم الواقعي', v: 96 },
+          { t: 'ملخص مفيد للأنماط المتكررة', v: 82 },
+          { t: 'محدود الفائدة في العلاقات', v: 55 },
+          { t: 'مجرد أرقام', v: 32 }
+        ]},
+
+        // 2: Social Dynamics (6)
+        { axis: 2, text: 'كيف تتعامل مع شخص جديد لأول مرة؟', options: [
+          { t: 'أراقب انسجام كلامه مع أفعاله بهدوء', v: 94 },
+          { t: 'أمنحه ثقة مبدئية متوازنة', v: 80 },
+          { t: 'أحافظ على مسافة حذر طويلة', v: 54 },
+          { t: 'أحكم عليه سريعاً من المظهر', v: 30 }
+        ]},
+        { axis: 2, text: 'لاحظت عدم اتساق في كلام صديق مقرب. ما تصرفك؟', options: [
+          { t: 'أضع حدوداً واضحة وأقلل القرب دون دراما', v: 96 },
+          { t: 'أواجهه بصراحة وحزم', v: 80 },
+          { t: 'أتحمل وأستمر كأن شيئاً لم يكن', v: 34 },
+          { t: 'أرد بالمثل', v: 22 }
+        ]},
+        { axis: 2, text: 'عندما يفضفض لك شخص متوتر، ماذا تفعل؟', options: [
+          { t: 'أستمع بإنصات وأدعمه عاطفياً ثم منطقياً', v: 98 },
+          { t: 'أقدم حلولاً عملية مباشرة', v: 74 },
+          { t: 'أغير الموضوع لتخفيف الجو', v: 44 },
+          { t: 'أبتعد حتى يهدأ', v: 24 }
+        ]},
+        { axis: 2, text: 'كيف ترد على مزحة تتجاوز حدودك أمام مجموعة؟', options: [
+          { t: 'بجملة ذكية وحاسمة تحفظ حدودي', v: 95 },
+          { t: 'بعتاب هادئ على انفراد لاحقاً', v: 82 },
+          { t: 'بابتسامة مجاملة وكتم الضيق', v: 34 },
+          { t: 'بسخرية لاذعة تشعل النقاش', v: 42 }
+        ]},
+        { axis: 2, text: 'ما أكثر ما يزعجك في تعامل البشر معك؟', options: [
+          { t: 'الغموض وتبدّل المعايير', v: 94 },
+          { t: 'التدخل غير المبرر في قراراتي', v: 78 },
+          { t: 'البطء في الفهم', v: 50 },
+          { t: 'العتاب المستمر', v: 40 }
+        ]},
+        { axis: 2, text: 'في العمل الجماعي، أي دور يناسبك أكثر؟', options: [
+          { t: 'المنسق الذي يربط الأدوار', v: 96 },
+          { t: 'القائد الحاسم وقت الأزمات', v: 82 },
+          { t: 'المنفذ المستقل بهدوء', v: 64 },
+          { t: 'المراقب دون التزام', v: 32 }
+        ]},
+
+        // 3: Attachment & Care under pressure (6)
+        { axis: 3, text: 'إذا مر الشخص القريب منك بأزمة مالية أو نفسية، ماذا تفعل؟', options: [
+          { t: 'أكون سنده الأول وأدعمه عملياً وعاطفياً', v: 99 },
+          { t: 'أسانده بقدر طاقتي مع الحفاظ على التوازن', v: 80 },
+          { t: 'أنتظر أن يثبت قدرته على تجاوزها', v: 42 },
+          { t: 'أنسحب لتجنب الأعباء', v: 16 }
+        ]},
+        { axis: 3, text: 'كيف تصف غيرتك على الشخص القريب منك؟', options: [
+          { t: 'اهتمام وحماية قائمة على الثقة', v: 95 },
+          { t: 'قلق واضح نابع من الخوف على العلاقة', v: 74 },
+          { t: 'نادرة جداً؛ أفضل المساحة الواسعة', v: 60 },
+          { t: 'شبه منعدمة', v: 24 }
+        ]},
+        { axis: 3, text: 'هل تهتم بالتفاصيل الصغيرة التي تريح شريكك؟', options: [
+          { t: 'نعم، أعتبرها جزءاً أساسياً من القرب', v: 98 },
+          { t: 'أهتم بالأهم منها باستمرار', v: 80 },
+          { t: 'أنسى أحياناً بسبب الانشغال', v: 50 },
+          { t: 'لا أركز في التفاصيل', v: 28 }
+        ]},
+        { axis: 3, text: 'عند حدوث خلاف بينكما، ما أولويتك؟', options: [
+          { t: 'إصلاح الفهم المتبادل قبل الكبرياء', v: 97 },
+          { t: 'الهدوء أولاً ثم حوار صريح', v: 88 },
+          { t: 'انتظار مبادرته بالاعتذار', v: 48 },
+          { t: 'التلويح بالابتعاد', v: 22 }
+        ]},
+        { axis: 3, text: 'ما مدى شعورك بالأمان العاطفي معه؟', options: [
+          { t: 'أمان عميق أكون فيه على طبيعتي', v: 96 },
+          { t: 'راحة كبيرة في أغلب الأوقات', v: 80 },
+          { t: 'أمان متذبذب حسب الظروف', v: 52 },
+          { t: 'حذر دائم وإخفاء للمشاعر', v: 24 }
+        ]},
+        { axis: 3, text: 'هل أنت مستعد لتنازلات معقولة لاستمرار العلاقة؟', options: [
+          { t: 'نعم، العلاقة شراكة متبادلة', v: 96 },
+          { t: 'نعم إذا وجدت نفس التقدير', v: 78 },
+          { t: 'أتردد كثيراً لحماية راحتي', v: 42 },
+          { t: 'لا أتنازل إطلاقاً', v: 18 }
+        ]},
+
+        // 4: Reverse-coded Consistency / Control Probes (4)
+        { axis: 4, probeKey: 'care_reverse', reverseOf: 3, text: 'فحص اتساق: في الأزمات الحقيقية للمقربين، الأفضل تركهم يحلون أمورهم وحدهم تماماً.', options: [
+          { t: 'أتفق بشدة', v: 15 },
+          { t: 'أميل للاتفاق', v: 40 },
+          { t: 'أميل للاختلاف', v: 78 },
+          { t: 'أختلف بشدة (أقف معهم)', v: 98 }
+        ]},
+        { axis: 4, probeKey: 'aggro_reverse', reverseOf: 0, text: 'فحص اتساق: لا أشعر بأي رغبة في حسم المواقف أو إظهار الحزم حتى عند الاستفزاز.', options: [
+          { t: 'أتفق بشدة', v: 15, ag: 12 },
+          { t: 'أميل للاتفاق', v: 35, ag: 25 },
+          { t: 'أميل للاختلاف', v: 75, ag: 65 },
+          { t: 'أختلف بشدة', v: 90, ag: 85 }
+        ]},
+        { axis: 4, probeKey: 'social_reverse', reverseOf: 2, text: 'فحص اتساق: قراءة نية الآخرين أو مراعاة حدودهم لا تعنيني في التفاعلات اليومية.', options: [
+          { t: 'أتفق بشدة', v: 15 },
+          { t: 'أميل للاتفاق', v: 38 },
+          { t: 'أميل للاختلاف', v: 76 },
+          { t: 'أختلف بشدة', v: 96 }
+        ]},
+        { axis: 4, probeKey: 'motive_reverse', reverseOf: 1, text: 'فحص اتساق: أضغط على الخيارات عشوائياً ولا يهمني ما تخرجه الجلسة من أنماط.', options: [
+          { t: 'أتفق بشدة', v: 10 },
+          { t: 'أميل للاتفاق', v: 30 },
+          { t: 'أميل للاختلاف', v: 75 },
+          { t: 'أختلف بشدة', v: 97 }
+        ]}
+      ];
+
+      const state = {
+        tab: 'game',
+        mode: 'full',
+        alias: 'مجهول',
+        sessionId: null,
+        apiConnected: false,
+        questions: [],
+        qIndex: 0,
+        answers: {},
+        telemetry: {}, // { [idx]: { hesitationMs, changes, rapidFlags } }
+        compareId: null,
+        timerId: null,
+        timeLeft: 30,
+        questionShownAt: 0,
+        flagsCount: 0,
+        logs: []
+      };
+
+      function sanitizeInput(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .trim();
+      }
+
+      function toast(msg, type = 'info') {
+        try {
+          const box = document.getElementById('toast-container');
+          const cls = {
+            info: 'bg-slate-900/95 border-cyan-500/40 text-cyan-200',
+            success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+            danger: 'bg-amber-950/95 border-amber-500/50 text-amber-200'
+          }[type] || 'bg-slate-900/95 border-cyan-500/40 text-cyan-200';
+          const el = document.createElement('div');
+          el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-xl ${cls}`;
+          el.textContent = msg;
+          box.appendChild(el);
+          setTimeout(() => el.remove(), 3200);
+        } catch (_) {}
+      }
+
+      function logEvent(source, level, detail, isFlag = false) {
+        const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+        if (isFlag) state.flagsCount += 1;
+        state.logs.unshift({ time, source, level, detail });
+        state.logs = state.logs.slice(0, 80);
+
+        const topFlags = document.getElementById('top-flags');
+        if (topFlags) topFlags.textContent = String(state.flagsCount);
+
+        const tbody = document.getElementById('fw-log-tbody');
+        if (tbody) {
+          tbody.innerHTML = state.logs.map(row => {
+            const color = row.level === 'FLAG' ? 'text-amber-400' : row.level === 'SIM' ? 'text-cyan-300' : 'text-emerald-400';
+            return `<tr>
+              <td class="py-2 px-3 text-slate-500">${sanitizeInput(row.time)}</td>
+              <td class="py-2 px-3 text-slate-200">${sanitizeInput(row.source)}</td>
+              <td class="py-2 px-3 font-bold ${color}">${sanitizeInput(row.level)}</td>
+              <td class="py-2 px-3 text-slate-300 break-all">${sanitizeInput(row.detail)}</td>
+            </tr>`;
+          }).join('');
+        }
+      }
+
+      function loadSessions() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveSessions(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+        } catch (_) {}
+      }
+
+      function switchTab(tab) {
+        state.tab = tab;
+        ['game', 'dashboard', 'security'].forEach(name => {
+          const panel = document.getElementById(`panel-${name}`);
+          const btn = document.querySelector(`[data-tab-btn="${name}"]`);
+          if (panel) panel.classList.toggle('hidden', name !== tab);
+          if (btn) btn.classList.toggle('nav-active', name === tab);
+        });
+        if (tab === 'dashboard') renderDashboard(loadSessions()[0] || null);
+      }
+
+      function selectMode(mode) {
+        state.mode = mode === 'quick' ? 'quick' : 'full';
+        document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+          const isMatch = btn.getAttribute('data-mode-btn') === state.mode;
+          btn.classList.toggle('mode-active', isMatch);
+          btn.classList.toggle('bg-slate-900/60', !isMatch);
+        });
+        toast(state.mode === 'quick' ? 'الوضع السريع: 12 سيناريو + تحقق' : 'الوضع الكامل: 24 سيناريو + تحقق', 'info');
+      }
+
+      function buildQuestions(mode) {
+        const core = mode === 'full'
+          ? QUESTION_BANK.filter(q => q.axis < 4)
+          : [0, 1, 2, 3].flatMap(a => QUESTION_BANK.filter(q => q.axis === a).slice(0, 3));
+        const probes = QUESTION_BANK.filter(q => q.axis === 4);
+        return [...core, ...probes];
+      }
+
+      function startTimer() {
+        clearInterval(state.timerId);
+        state.timeLeft = 30;
+        const el = document.getElementById('q-timer');
+        if (el) el.textContent = '30s';
+        state.timerId = setInterval(() => {
+          state.timeLeft -= 1;
+          if (el) el.textContent = `${Math.max(0, state.timeLeft)}s`;
+          if (state.timeLeft <= 0) {
+            clearInterval(state.timerId);
+            if (state.qIndex < state.questions.length - 1) {
+              state.qIndex += 1;
+              renderQuestion();
+            } else {
+              finishGame();
+            }
+          }
+        }, 1000);
+      }
+
+      function renderQuestion() {
+        const q = state.questions[state.qIndex];
+        if (!q) return;
+        const total = state.questions.length;
+        const meta = state.telemetry[state.qIndex] || { hesitationMs: 0, changes: 0, rapidFlags: 0 };
+
+        document.getElementById('q-index-label').textContent = `سؤال ${state.qIndex + 1} / ${total}`;
+        document.getElementById('q-axis-label').textContent = AXES[q.axis]?.name || 'المحور';
+        document.getElementById('q-progress').style.width = `${((state.qIndex + 1) / total) * 100}%`;
+        document.getElementById('q-changes-badge').textContent = `Changes: ${meta.changes}`;
+        document.getElementById('q-text').textContent = q.text;
+
+        document.getElementById('axis-bar').innerHTML = AXES.map(ax => {
+          const active = ax.id === q.axis;
+          return `<div class="px-2 py-1.5 rounded-lg border ${active ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200' : 'bg-slate-900/70 border-slate-800 text-slate-400'}">${ax.name}</div>`;
+        }).join('');
+
+        const chosen = state.answers[state.qIndex];
+        document.getElementById('q-options').innerHTML = q.options.map((opt, idx) => {
+          const selected = chosen === idx;
+          return `<button type="button" data-action="choose-option" data-opt="${idx}"
+            class="w-full text-right p-4 rounded-xl border transition flex items-center gap-3 ${selected ? 'bg-cyan-500/20 border-cyan-400 text-white' : 'bg-slate-900/75 border-slate-700/80 hover:border-cyan-400/50 text-slate-200'}">
+            <span class="w-7 h-7 rounded-lg bg-slate-800 text-cyan-300 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="text-sm sm:text-base leading-relaxed">${sanitizeInput(opt.t)}</span>
+          </button>`;
+        }).join('');
+
+        state.questionShownAt = performance.now();
+        startTimer();
+      }
+
+      async function startGame() {
+        const input = document.getElementById('player-alias');
+        const raw = input ? input.value : '';
+        if (ATTACK_REGEX.test(raw)) {
+          logEvent('SANITIZER', 'FLAG', 'Rejected disallowed pattern in alias silently', true);
+          toast('تم ضبط الاسم الرمزي تلقائياً ليتوافق مع معايير الإدخال.', 'info');
+        }
+        const cleaned = sanitizeInput(raw.replace(ATTACK_REGEX, ''));
+        state.alias = cleaned || 'مجهول';
+        state.questions = buildQuestions(state.mode);
+        state.qIndex = 0;
+        state.answers = {};
+        state.telemetry = {};
+        state.sessionId = null;
+
+        try {
+          const res = await fetch(`${API_BASE}/sessions/start`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: state.mode, alias: state.alias })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            state.sessionId = data.sessionId || null;
+            state.apiConnected = true;
+            document.getElementById('api-mode-badge').textContent = 'Mode: API';
+          }
+        } catch (_) {
+          state.apiConnected = false;
+          document.getElementById('api-mode-badge').textContent = 'Mode: Local';
+        }
+
+        document.getElementById('game-intro').classList.add('hidden');
+        document.getElementById('game-play').classList.remove('hidden');
+        logEvent('SESSION', 'OK', `Started ${state.mode} (${state.questions.length} items)`);
+        renderQuestion();
+      }
+
+      function chooseOption(optIdx) {
+        const delta = Math.round(performance.now() - state.questionShownAt);
+        const prev = state.telemetry[state.qIndex] || { hesitationMs: 0, changes: 0, rapidFlags: 0 };
+        const hadAnswer = Object.prototype.hasOwnProperty.call(state.answers, state.qIndex);
+        const isRapid = delta < 400 && !hadAnswer;
+
+        state.telemetry[state.qIndex] = {
+          hesitationMs: delta,
+          changes: prev.changes + (hadAnswer && state.answers[state.qIndex] !== optIdx ? 1 : 0),
+          rapidFlags: prev.rapidFlags + (isRapid ? 1 : 0)
+        };
+
+        if (isRapid) {
+          logEvent('TELEMETRY', 'FLAG', `Fast answer (${delta}ms < 400ms) on Q#${state.qIndex + 1}`, true);
+        }
+
+        state.answers[state.qIndex] = optIdx;
+        if (state.qIndex < state.questions.length - 1) {
+          state.qIndex += 1;
+          renderQuestion();
+        } else {
+          finishGame();
+        }
+      }
+
+      function computeScores() {
+        let iqSum = 0, iqMax = 0, agSum = 0, agMax = 0;
+        let motiveSum = 0, motiveMax = 0, socialSum = 0, socialMax = 0, loveSum = 0, loveMax = 0;
+        let probeDiffSum = 0, probeCount = 0;
+        let rapidTotal = 0, changesTotal = 0, hesitationSum = 0;
+
+        const axisAvg = { 0: [], 1: [], 2: [], 3: [] };
+
+        state.questions.forEach((q, i) => {
+          const idx = state.answers[i] ?? 0;
+          const opt = q.options[idx] || q.options[0];
+          const tel = state.telemetry[i] || { hesitationMs: 1200, changes: 0, rapidFlags: 0 };
+          rapidTotal += tel.rapidFlags;
+          changesTotal += tel.changes;
+          hesitationSum += tel.hesitationMs;
+
+          if (q.axis === 0) {
+            iqSum += opt.iq; iqMax += 100;
+            agSum += opt.ag; agMax += 100;
+            axisAvg[0].push(opt.iq);
+          } else if (q.axis === 1) {
+            motiveSum += opt.v; motiveMax += 100;
+            axisAvg[1].push(opt.v);
+          } else if (q.axis === 2) {
+            socialSum += opt.v; socialMax += 100;
+            axisAvg[2].push(opt.v);
+          } else if (q.axis === 3) {
+            loveSum += opt.v; loveMax += 100;
+            axisAvg[3].push(opt.v);
+          } else if (q.axis === 4 && typeof q.reverseOf === 'number') {
+            const baseVals = axisAvg[q.reverseOf] || [50];
+            const baseMean = baseVals.reduce((a, b) => a + b, 0) / baseVals.length;
+            probeDiffSum += Math.abs(baseMean - opt.v);
+            probeCount += 1;
+          }
+        });
+
+        const pct = (s, m) => (m > 0 ? Math.min(100, Math.round((s / m) * 100)) : 50);
+        const probePenalty = probeCount ? Math.min(35, (probeDiffSum / probeCount) * 0.45) : 0;
+        const rapidPenalty = Math.min(25, rapidTotal * 6);
+        const changePenalty = Math.min(15, changesTotal * 2.5);
+        const consistency = Math.max(20, Math.min(100, Math.round(100 - probePenalty - rapidPenalty - changePenalty)));
+        const margin = Math.max(3, Math.round((100 - consistency) * 0.28 + 3));
+
+        return {
+          aggro: pct(agSum, agMax),
+          iq: pct(iqSum, iqMax),
+          motive: pct(motiveSum, motiveMax),
+          social: pct(socialSum, socialMax),
+          love: pct(loveSum, loveMax),
+          consistency,
+          margin,
+          avgHesitationMs: Math.round(hesitationSum / Math.max(1, state.questions.length)),
+          changesTotal,
+          rapidTotal
+        };
+      }
+
+      async function finishGame() {
+        clearInterval(state.timerId);
+        const metrics = computeScores();
+        const session = {
+          id: Date.now(),
+          alias: state.alias,
+          mode: state.mode === 'quick' ? 'سريع (12+4)' : 'كامل (24+4)',
+          date: new Date().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }),
+          ...metrics
+        };
+
+        if (state.apiConnected && state.sessionId) {
+          try {
+            await fetch(`${API_BASE}/sessions/${state.sessionId}/submit`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mode: state.mode, answers: state.answers, telemetry: state.telemetry })
+            });
+          } catch (_) {}
+        }
+
+        const list = loadSessions();
+        list.unshift(session);
+        saveSessions(list);
+
+        document.getElementById('game-play').classList.add('hidden');
+        document.getElementById('game-intro').classList.remove('hidden');
+        toast('تم حفظ الجلسة وتحديث التحليل', 'success');
+        switchTab('dashboard');
+        renderDashboard(session);
+      }
+
+      function buildNarrative(s) {
+        const archetype =
+          s.iq >= 60 && s.aggro < 55 ? 'نمط تحليلي متوازن' :
+          s.iq >= 60 && s.aggro >= 55 ? 'نمط حازم استراتيجي' :
+          s.iq < 60 && s.aggro >= 55 ? 'نمط مرتفع الاندفاع' : 'نمط توافقي مرن';
+
+        const why = s.motive >= 75
+          ? 'يغلب على الدافع البحث عن فهم الأنماط والاتساق الذاتي أكثر من مجرد التنافس اللحظي.'
+          : s.motive >= 50
+            ? 'دافع مختلط يجمع بين الفضول العملي واختبار سرعة الاستجابة.'
+            : 'يغلب على الاختيار الطابع الاستكشافي السريع مع هامش أوسع للتأويل.';
+
+        const social = s.social >= 75
+          ? 'يميل إلى قراءة السياق والحدود بوضوح، مع قدرة ملحوظة على ضبط النبرة في الخلافات.'
+          : s.social >= 50
+            ? 'تفاعل متذبذب نسبياً بين الحذر والانفتاح بحسب مستوى الأمان في المجموعة.'
+            : 'يميل لتجنب المواجهة المباشرة أو التحفظ، وقد يظهر لديه تردد في إعلان الحدود.';
+
+        const love = s.love >= 80
+          ? 'تُظهر الإجابات توجهاً عالياً نحو الاحتواء والالتزام العملي وقت الضغوط، ضمن هامش عدم اليقين المذكور.'
+          : s.love >= 55
+            ? 'مؤشرات اهتمام واضحة لكنها تتأثر بالتحفظ أو الحاجة إلى طمأنة متبادلة.'
+            : 'تُظهر الجلسة مسافة عاطفية أو حذراً دفاعياً؛ يُفضّل قراءتها كحالة ظرفية لا كحكم دائم.';
+
+        return { archetype, why, social, love };
+      }
+
+      function renderRadar(s, compareSession) {
+        try {
+          const cx = 190, cy = 190, rMax = 122;
+          const keys = ['aggro', 'iq', 'motive', 'social', 'love'];
+          const names = ['الحزم', 'الذكاء', 'الدوافع', 'البشر', 'الارتباط'];
+          const cols = ['#f87171', '#22d3ee', '#c084fc', '#34d399', '#f472b6'];
+          const grid = document.getElementById('radar-grid');
+          const dots = document.getElementById('radar-dots');
+          const labels = document.getElementById('radar-labels');
+          grid.innerHTML = ''; dots.innerHTML = ''; labels.innerHTML = '';
+
+          [0.25, 0.5, 0.75, 1].forEach(lvl => {
+            const pts = [];
+            for (let i = 0; i < 5; i++) {
+              const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+              pts.push(`${cx + Math.cos(a) * rMax * lvl},${cy + Math.sin(a) * rMax * lvl}`);
+            }
+            const p = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+            p.setAttribute('points', pts.join(' '));
+            p.setAttribute('fill', 'none');
+            p.setAttribute('stroke', 'rgba(148,163,184,0.22)');
+            grid.appendChild(p);
+          });
+
+          const polyPts = [];
+          const cmpPts = [];
+          keys.forEach((k, i) => {
+            const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+            const val = Number(s[k] || 0);
+            const r = rMax * (val / 100);
+            const x = cx + Math.cos(a) * r;
+            const y = cy + Math.sin(a) * r;
+            polyPts.push(`${x},${y}`);
+
+            if (compareSession) {
+              const cVal = Number(compareSession[k] || 0);
+              const cR = rMax * (cVal / 100);
+              cmpPts.push(`${cx + Math.cos(a) * cR},${cy + Math.sin(a) * cR}`);
+            }
+
+            const axisLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            axisLine.setAttribute('x1', cx); axisLine.setAttribute('y1', cy);
+            axisLine.setAttribute('x2', cx + Math.cos(a) * rMax);
+            axisLine.setAttribute('y2', cy + Math.sin(a) * rMax);
+            axisLine.setAttribute('stroke', 'rgba(148,163,184,0.25)');
+            grid.appendChild(axisLine);
+
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '5');
+            c.setAttribute('fill', cols[i]); c.setAttribute('stroke', '#fff'); c.setAttribute('stroke-width', '1.4');
+            dots.appendChild(c);
+
+            const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            t.setAttribute('x', cx + Math.cos(a) * (rMax + 30));
+            t.setAttribute('y', cy + Math.sin(a) * (rMax + 24));
+            t.setAttribute('fill', cols[i]);
+            t.setAttribute('font-size', '11');
+            t.setAttribute('font-weight', 'bold');
+            t.setAttribute('text-anchor', 'middle');
+            t.textContent = `${names[i]} ${val}%`;
+            labels.appendChild(t);
+          });
+
+          document.getElementById('radar-poly').setAttribute('points', polyPts.join(' '));
+          document.getElementById('radar-compare-poly').setAttribute('points', cmpPts.join(' '));
+        } catch (_) {}
+      }
+
+      function renderMatrix(list, activeId) {
+        try {
+          const g = document.getElementById('matrix-points');
+          g.innerHTML = '';
+          list.slice(0, 15).forEach(item => {
+            const x = 40 + (item.aggro / 100) * 340;
+            const y = 360 - (item.iq / 100) * 340;
+            const isActive = item.id === activeId;
+            const rel = Number(item.consistency ?? 75) / 100;
+            const radius = (isActive ? 6 : 4) + rel * 5;
+            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            c.setAttribute('cx', x); c.setAttribute('cy', y);
+            c.setAttribute('r', String(radius));
+            c.setAttribute('fill', isActive ? '#22d3ee' : 'rgba(148,163,184,0.62)');
+            c.setAttribute('stroke', isActive ? '#fff' : 'none');
+            c.setAttribute('stroke-width', '2');
+            g.appendChild(c);
+          });
+        } catch (_) {}
+      }
+
+      function renderDashboard(activeSession) {
+        const list = loadSessions();
+        const current = activeSession || list[0] || { id: 0, alias: 'افتراضي', aggro: 0, iq: 0, motive: 0, social: 0, love: 0, consistency: 0, margin: 0 };
+        const compareSession = state.compareId ? list.find(s => s.id === state.compareId) : null;
+
+        document.getElementById('kpi-aggro').textContent = `${current.aggro}%`;
+        document.getElementById('kpi-iq').textContent = `${current.iq}%`;
+        document.getElementById('kpi-motive').textContent = `${current.motive}%`;
+        document.getElementById('kpi-social').textContent = `${current.social}%`;
+        document.getElementById('kpi-love').textContent = `${current.love}%`;
+        document.getElementById('kpi-consistency').textContent = `${current.consistency ?? 0}%`;
+        document.getElementById('kpi-margin').textContent = `±${current.margin ?? 0}%`;
+        document.getElementById('dash-session-title').textContent = list.length ? `جلسة: ${current.alias}` : 'لا توجد جلسة';
+
+        const cmpBar = document.getElementById('compare-bar');
+        if (compareSession) {
+          cmpBar.classList.remove('hidden');
+          document.getElementById('compare-summary').textContent =
+            `مقارنة (خط متقطع كهرماني) مع "${compareSession.alias}": فرق الذكاء ${current.iq - compareSession.iq}% • فرق الحزم ${current.aggro - compareSession.aggro}% • فرق الارتباط ${current.love - compareSession.love}%`;
+        } else {
+          cmpBar.classList.add('hidden');
+        }
+
+        const nar = buildNarrative(current);
+        document.getElementById('dash-archetype').textContent = nar.archetype;
+        document.getElementById('nar-why').textContent = nar.why;
+        document.getElementById('nar-social').textContent = nar.social;
+        document.getElementById('nar-love').textContent = nar.love;
+
+        renderRadar(current, compareSession);
+        renderMatrix(list, current.id);
+
+        document.getElementById('history-count').textContent = String(list.length);
+        const tbody = document.getElementById('history-tbody');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-500">لا توجد جلسات محفوظة بعد.</td></tr>';
+        } else {
+          tbody.innerHTML = list.map(item => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2.5 px-2 font-bold text-white">${sanitizeInput(item.alias)}</td>
+              <td class="py-2.5 px-2 text-slate-300">${sanitizeInput(item.mode)}</td>
+              <td class="py-2.5 px-2 text-red-300 font-bold">${item.aggro}%</td>
+              <td class="py-2.5 px-2 text-cyan-300 font-bold">${item.iq}%</td>
+              <td class="py-2.5 px-2 text-pink-300 font-bold">${item.love}%</td>
+              <td class="py-2.5 px-2 text-amber-300 font-bold">${item.consistency ?? 0}%</td>
+              <td class="py-2.5 px-2 text-slate-400">${sanitizeInput(item.date)}</td>
+              <td class="py-2.5 px-2 no-print flex gap-1.5">
+                <button type="button" data-action="view-session" data-id="${item.id}" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 text-xs font-bold">عرض</button>
+                <button type="button" data-action="compare-session" data-id="${item.id}" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-bold">قارن</button>
+              </td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      document.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.getAttribute('data-action');
+        try {
+          if (action === 'switch-tab') return switchTab(target.getAttribute('data-tab'));
+          if (action === 'select-mode') return selectMode(target.getAttribute('data-mode'));
+          if (action === 'start-game') return startGame();
+          if (action === 'choose-option') return chooseOption(Number(target.getAttribute('data-opt')));
+          if (action === 'prev-q') {
+            if (state.qIndex > 0) { state.qIndex -= 1; renderQuestion(); }
+            return;
+          }
+          if (action === 'next-q') {
+            if (state.qIndex < state.questions.length - 1) { state.qIndex += 1; renderQuestion(); }
+            return;
+          }
+          if (action === 'finish-game') return finishGame();
+          if (action === 'view-session') {
+            const id = Number(target.getAttribute('data-id'));
+            const found = loadSessions().find(s => s.id === id);
+            if (found) { renderDashboard(found); toast(`تم عرض جلسة ${found.alias}`, 'info'); }
+            return;
+          }
+          if (action === 'compare-session') {
+            const id = Number(target.getAttribute('data-id'));
+            state.compareId = state.compareId === id ? null : id;
+            renderDashboard(loadSessions()[0] || null);
+            toast(state.compareId ? 'تم تفعيل المقارنة على الرادار' : 'تم إيقاف المقارنة', 'info');
+            return;
+          }
+          if (action === 'clear-compare') {
+            state.compareId = null;
+            renderDashboard(loadSessions()[0] || null);
+            return;
+          }
+          if (action === 'export-json') {
+            const blob = new Blob([JSON.stringify(loadSessions(), null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'A0M-PsychSec-Sessions.json'; a.click();
+            URL.revokeObjectURL(url);
+            toast('تم تصدير JSON', 'success');
+            return;
+          }
+          if (action === 'print-report') return window.print();
+          if (action === 'clear-history') {
+            state.compareId = null;
+            saveSessions([]);
+            renderDashboard(null);
+            toast('تم مسح الأرشيف', 'info');
+            return;
+          }
+          if (action === 'sim-attack') {
+            const kind = target.getAttribute('data-attack') || 'UI-Sim';
+            logEvent('UI-SIM', 'SIM', `Simulated ${kind} (client-side preview only)`);
+            toast(`محاكاة واجهة فقط: ${kind}`, 'info');
+            return;
+          }
+          if (action === 'test-sanitize') {
+            const inp = document.getElementById('san-tester-input');
+            const out = document.getElementById('san-tester-output');
+            const raw = inp ? inp.value : '';
+            const clean = sanitizeInput(raw);
+            if (out) out.textContent = `Sanitized: ${clean || '(empty)'}`;
+            logEvent('SANITIZER', 'OK', `Sanitized length=${raw.length}`);
+            return;
+          }
+          if (action === 'clear-logs') {
+            state.logs = [];
+            document.getElementById('fw-log-tbody').innerHTML = '';
+            return;
+          }
+        } catch (err) {
+          logEvent('SELF-TEST', 'FLAG', `Recovered: ${err.message}`, true);
+        }
+      });
+
+      function runSelfTest() {
+        const requiredIds = ['panel-game', 'panel-dashboard', 'panel-security', 'radar-svg', 'matrix-svg', 'fw-log-tbody'];
+        const ok = requiredIds.every(id => Boolean(document.getElementById(id)));
+        const badge = document.getElementById('selftest-badge');
+        if (badge) {
+          badge.textContent = ok ? 'Self-Test: OK' : 'Self-Test: WARN';
+          badge.className = ok
+            ? 'px-2 py-0.5 rounded-full bg-slate-900 border border-emerald-500/40 text-emerald-300 font-mono'
+            : 'px-2 py-0.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 font-mono';
+        }
+        logEvent('SELF-TEST', 'OK', `Ready (${QUESTION_BANK.length} items including probes)`);
+      }
+
+      setInterval(() => {
+        const clk = document.getElementById('live-clock');
+        if (clk) clk.textContent = new Date().toLocaleTimeString('en-GB', { hour12: false });
+      }, 1000);
+
+      runSelfTest();
+      renderDashboard(loadSessions()[0] || null);
+    })();
+  </script>
+</body>
+</html>
